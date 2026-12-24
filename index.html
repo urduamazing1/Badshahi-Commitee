@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Big Brother Small Brother - Committee App</title>
+    <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#05201a">
     <style>
         :root {
             --bg-dark: #06281e;
@@ -808,6 +810,13 @@
     }
 
     init();
+</script>
+    <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
 </script>
 </body>
 </html>
