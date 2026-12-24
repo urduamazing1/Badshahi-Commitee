@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="ur" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Big Brother Small Brother - Committee App</title>
+    <style>
+        :root {
+            --bg-dark: #06281e;
+            --card-bg: #0b3b2c;
+            --gold: #d4af37;
+            --gold-light: #f3e5ab;
+            --green-btn: #16a34a;
+            --red-btn: #dc2626;
+            --blue-btn: #0284c7;
+            --text-light: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-light); padding: 12px; padding-bottom: 40px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #0b3b2c, #041d15);
+            border: 2px solid var(--gold);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+        .header h1 { color: var(--gold); font-size: 1.4rem; margin-bottom: 4px; }
+        .header p { color: var(--gold-light); font-size: 0.85rem; }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+        }
+        .stat-card .label { font-size: 0.75rem; color: var(--text-muted); }
+        .stat-card .val { font-size: 1.25rem; font-weight: bold; color: var(--gold-light); margin-top: 4px; }
+
+        /* Controls */
+        .controls {
+            background: var(--card-bg);
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+        }
+        .date-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .date-nav button {
+            background: var(--gold);
+            color: #000;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .date-info { text-align: center; flex: 1; }
+        .date-info input[type="date"] {
+            background: #041d15;
+            color: var(--gold-light);
+            border: 1px solid var(--gold);
+            padding: 6px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            text-align: center;
+        }
+        .day-badge {
+            display: inline-block;
+            background: rgba(212, 175, 55, 0.2);
+            color: var(--gold);
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+            margin-top: 4px;
+        }
+
+        /* Tabs */
+        .tabs { display: flex; gap: 8px; margin-bottom: 15px; }
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid var(--gold);
+            background: transparent;
+            color: var(--gold-light);
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .tab-btn.active { background: var(--gold); color: #000; }
+
+        /* Member Cards */
+        .member-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .member-card.paid { border-left: 5px solid var(--green-btn); background: #0d4735; }
+        .member-card.unpaid { border-left: 5px solid var(--red-btn); }
+        .m-info { flex: 1; cursor: pointer; }
+        .m-info h3 { font-size: 1rem; color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+        .m-info p { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+        .due-badge {
+            display: inline-block;
+            margin-top: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            padding: 2px 7px;
+            border-radius: 6px;
+        }
+        .due-short { background: rgba(220, 38, 38, 0.25); color: #fca5a5; border: 1px solid rgba(220, 38, 38, 0.5); }
+        .due-clear { background: rgba(22, 163, 74, 0.25); color: #86efac; border: 1px solid rgba(22, 163, 74, 0.5); }
+        .due-adv { background: rgba(2, 132, 199, 0.25); color: #7dd3fc; border: 1px solid rgba(2, 132, 199, 0.5); }
+
+        .btn-group { display: flex; flex-direction: column; gap: 6px; min-width: 106px; }
+        .pay-btn {
+            padding: 7px 10px;
+            border-radius: 8px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.82rem;
+        }
+        .pay-btn.btn-paid { background: var(--green-btn); color: #fff; }
+        .pay-btn.btn-covered { background: #15803d; color: #dcfce7; border: 1px solid #86efac; }
+        .pay-btn.btn-unpaid { background: var(--red-btn); color: #fff; }
+        .bulk-btn {
+            padding: 5px 8px;
+            border-radius: 6px;
+            border: 1px solid #38bdf8;
+            background: rgba(2, 132, 199, 0.2);
+            color: #e0f2fe;
+            font-size: 0.78rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Action Buttons */
+        .action-bar { display: flex; gap: 8px; margin-top: 15px; flex-wrap: wrap; }
+        .btn-wa {
+            flex: 1;
+            background: #25D366;
+            color: #fff;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn-sec {
+            background: #1e293b;
+            color: var(--gold-light);
+            border: 1px solid var(--gold);
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        /* Summary Table */
+        table { width: 100%; border-collapse: collapse; background: var(--card-bg); border-radius: 10px; overflow: hidden; font-size: 0.85rem; }
+        th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        th { background: #041d15; color: var(--gold); }
+        .text-green { color: #4ade80; font-weight: bold; }
+        .text-red { color: #f87171; font-weight: bold; }
+        .hidden { display: none; }
+        .account-box {
+            margin-top: 20px;
+            background: #041d15;
+            border: 1px dashed var(--gold);
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 0.8rem;
+            line-height: 1.5;
+            color: var(--gold-light);
+        }
+
+        /* Detail Modal Page */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 14px;
+            overflow-y: auto;
+            z-index: 999;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            width: 100%;
+            max-width: 580px;
+            background: var(--bg-dark);
+            border: 2px solid var(--gold);
+            border-radius: 12px;
+            padding: 14px;
+            margin-top: 10px;
+        }
+        .modal-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(212,175,55,0.3);
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+        }
+        .modal-top h2 { color: var(--gold); font-size: 1.15rem; }
+        .close-btn {
+            background: var(--red-btn);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .history-item {
+            background: var(--card-bg);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 9px 10px;
+            margin-bottom: 7px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+        }
+        .remove-btn {
+            background: rgba(220, 38, 38, 0.25);
+            color: #fca5a5;
+            border: 1px solid #ef4444;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>بگ برادر سمال برادر کمیٹی گروپ</h1>
+        <p>Daily Rs. 250 | 10 Members | Start: 21 Dec 2026 | Total Payout: Rs. 25,000</p>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="label">Aaj Ki Wasooli (Selected Day)</div>
+            <div class="val" id="stat-today">Rs. 0 / 2,500</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Total Jama Shuda (All Days)</div>
+            <div class="val" id="stat-total">Rs. 0</div>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('daily')">📅 Rozana Entry</button>
+        <button class="tab-btn" onclick="switchTab('summary')">📊 Mukammal Hisab</button>
+    </div>
+
+    <!-- DAILY TAB -->
+    <div id="tab-daily">
+        <div class="controls">
+            <div class="date-nav">
+                <button type="button" onclick="changeDay(-1)">◀</button>
+                <div class="date-info">
+                    <input type="date" id="selected-date" onchange="renderDaily()">
+                    <br>
+                    <span class="day-badge" id="day-number-badge">Day 1 of 100</span>
+                </div>
+                <button type="button" onclick="changeDay(1)">▶</button>
+            </div>
+            <button type="button" class="btn-sec" style="width:100%" onclick="markAllPaid()">✅ Aaj Sab Ko Paid Mark Karein</button>
+        </div>
+
+        <div id="members-list"></div>
+
+        <div class="action-bar">
+            <button type="button" class="btn-wa" onclick="sendWhatsAppReport()">📲 WhatsApp Par Aaj Ki Report Bhejein</button>
+        </div>
+    </div>
+
+    <!-- SUMMARY TAB -->
+    <div id="tab-summary" class="hidden">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Member Name</th>
+                    <th>Paid Days</th>
+                    <th>Jama (Rs)</th>
+                    <th>Baqaya (Rs)</th>
+                </tr>
+            </thead>
+            <tbody id="summary-body"></tbody>
+        </table>
+        <div class="action-bar">
+            <button type="button" class="btn-wa" onclick="sendFullSummaryWhatsApp()">📲 Mukammal Hisab WhatsApp Karein</button>
+        </div>
+    </div>
+
+    <!-- Account Info & Backup -->
+    <div class="account-box">
+        <strong>💳 Account Details:</strong> Aik Digital (BankIslami Microfinance)<br>
+        <strong>Mobile/Acc:</strong> 03013218786 | <strong>Title:</strong> Muhammad Azeem<br>
+        <strong>IBAN:</strong> PK60BKIP9999903013218786
+        <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-sec" onclick="exportBackup()">💾 Save Backup</button>
+            <button type="button" class="btn-sec" onclick="document.getElementById('importFile').click()">📂 Restore Backup</button>
+            <input type="file" id="importFile" class="hidden" accept=".json" onchange="importBackup(event)">
+            <button type="button" class="btn-sec" style="border-color:#ef4444; color:#fca5a5;" onclick="resetAllData()">🗑️ Reset Data</button>
+        </div>
+    </div>
+</div>
+
+<!-- MEMBER DETAIL MODAL -->
+<div class="modal-backdrop" id="detail-modal" onclick="if(event.target.id==='detail-modal') closeMemberDetail()">
+    <div class="modal-card">
+        <div class="modal-top">
+            <h2 id="detail-title">Member Record</h2>
+            <button type="button" class="close-btn" onclick="closeMemberDetail()">✕ Band Karein</button>
+        </div>
+        <div id="detail-summary" style="margin-bottom:12px; font-size:0.88rem; line-height:1.6;"></div>
+        <div style="margin-bottom:12px; display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-wa" style="padding:9px; font-size:0.85rem;" onclick="shareMemberWhatsApp()">📲 Is Member Ki History WhatsApp Karein</button>
+        </div>
+        <div id="detail-history"></div>
+    </div>
+</div>
+
+<script>
+    const START_DATE = "2026-12-21";
+    const DAILY_AMOUNT = 250;
+    const TOTAL_DAYS = 100;
+    let activeDetailMemberId = null;
+
+    const MEMBERS = [
+        { id: 1, name: "Azeem (عظیم)", turn: "1st (30 Dec)" },
+        { id: 2, name: "Asim (عاصم)", turn: "2nd (9 Jan)" },
+        { id: 3, name: "Rehman (رحمان)", turn: "3rd (19 Jan)" },
+        { id: 4, name: "Yaseen (یاسین)", turn: "4th (29 Jan)" },
+        { id: 5, name: "Fizan (فیضان)", turn: "5th (8 Feb)" },
+        { id: 6, name: "Noman (نعمان)", turn: "6th (18 Feb)" },
+        { id: 7, name: "Abrar Bhai (ابرار بھائی)", turn: "7th (28 Feb)" },
+        { id: 8, name: "Shani Bhai (ثانی بھائی)", turn: "8th (10 Mar)" },
+        { id: 9, name: "Azmat (عظمت)", turn: "9th (20 Mar)" },
+        { id: 10, name: "Arslan (ارسلان)", turn: "10th (30 Mar)" }
+    ];
+
+    let payments = JSON.parse(localStorage.getItem('bb_sb_committee_payments')) || {};
+    let ledger = JSON.parse(localStorage.getItem('bb_sb_committee_ledger')) || [];
+
+    function migrateLegacyPaymentsToLedger() {
+        if (ledger.length > 0) return;
+        const dates = Object.keys(payments).sort();
+        dates.forEach(dateStr => {
+            const dayObj = payments[dateStr] || {};
+            MEMBERS.forEach(m => {
+                if (dayObj[m.id]) {
+                    ledger.push({
+                        id: `${dateStr}-${m.id}-${Math.random().toString(36).slice(2, 7)}`,
+                        memberId: m.id,
+                        date: dateStr,
+                        amount: DAILY_AMOUNT,
+                        type: "daily"
+                    });
+                }
+            });
+        });
+        if (ledger.length > 0) {
+            localStorage.setItem('bb_sb_committee_ledger', JSON.stringify(ledger));
+        }
+    }
+
+    function rebuildPaymentsFromLedger() {
+        const nextPayments = {};
+        const memberTotals = {};
+        MEMBERS.forEach(m => { memberTotals[m.id] = 0; });
+
+        const sorted = [...ledger].sort((a, b) => a.date.localeCompare(b.date));
+        sorted.forEach(entry => {
+            memberTotals[entry.memberId] = (memberTotals[entry.memberId] || 0) + Number(entry.amount || 0);
+        });
+
+        MEMBERS.forEach(m => {
+            const daysCovered = Math.floor((memberTotals[m.id] || 0) / DAILY_AMOUNT);
+            for (let i = 0; i < Math.min(TOTAL_DAYS, daysCovered); i++) {
+                const dStr = getDateByDayOffset(i);
+                if (!nextPayments[dStr]) nextPayments[dStr] = {};
+                nextPayments[dStr][m.id] = true;
+            }
+        });
+        payments = nextPayments;
+    }
+
+    function saveData() {
+        rebuildPaymentsFromLedger();
+        localStorage.setItem('bb_sb_committee_payments', JSON.stringify(payments));
+        localStorage.setItem('bb_sb_committee_ledger', JSON.stringify(ledger));
+    }
+
+    function formatLocalDate(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function parseLocalDate(dateStr) {
+        const parts = (dateStr || START_DATE).split('-');
+        return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12, 0, 0);
+    }
+
+    function getDayNumber(dateStr) {
+        const start = parseLocalDate(START_DATE);
+        const curr = parseLocalDate(dateStr);
+        return Math.round((curr - start) / (1000 * 60 * 60 * 24)) + 1;
+    }
+
+    function getDateByDayOffset(offsetDays) {
+        const d = parseLocalDate(START_DATE);
+        d.setDate(d.getDate() + offsetDays);
+        return formatLocalDate(d);
+    }
+
+    function getMemberEntries(memberId) {
+        return ledger
+            .filter(e => e.memberId === memberId)
+            .sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function getMemberTotalAmount(memberId) {
+        return getMemberEntries(memberId).reduce((sum, e) => sum + Number(e.amount || 0), 0);
+    }
+
+    function getMemberStatsUntil(memberId, targetDateStr) {
+        const dayNum = Math.min(TOTAL_DAYS, Math.max(0, getDayNumber(targetDateStr)));
+        const totalAmount = getMemberTotalAmount(memberId);
+        const expectedAmount = dayNum * DAILY_AMOUNT;
+        const diff = totalAmount - expectedAmount;
+
+        const dueAmount = diff < 0 ? Math.abs(diff) : 0;
+        const advanceAmount = diff > 0 ? diff : 0;
+        const dueDays = Math.ceil(dueAmount / DAILY_AMOUNT);
+        const advanceDays = advanceAmount / DAILY_AMOUNT;
+
+        return { dayNum, totalAmount, dueDays, dueAmount, advanceAmount, advanceDays };
+    }
+
+    function init() {
+        migrateLegacyPaymentsToLedger();
+        rebuildPaymentsFromLedger();
+        const dateInput = document.getElementById('selected-date');
+        const today = formatLocalDate(new Date());
+        dateInput.value = today >= START_DATE ? today : START_DATE;
+        renderDaily();
+    }
+
+    function changeDay(offset) {
+        const dateInput = document.getElementById('selected-date');
+        const d = parseLocalDate(dateInput.value);
+        d.setDate(d.getDate() + offset);
+        dateInput.value = formatLocalDate(d);
+        renderDaily();
+    }
+
+    function togglePayment(dateStr, memberId) {
+        const existingIdx = ledger.findIndex(e => e.memberId === memberId && e.date === dateStr && e.type === "daily");
+        if (existingIdx >= 0) {
+            ledger.splice(existingIdx, 1);
+        } else {
+            ledger.push({
+                id: `${dateStr}-${memberId}-${Date.now()}`,
+                memberId,
+                date: dateStr,
+                amount: DAILY_AMOUNT,
+                type: "daily"
+            });
+        }
+        saveData();
+        renderDaily();
+        if (activeDetailMemberId === memberId) openMemberDetail(memberId);
+    }
+
+    function removeLedgerEntry(entryId, memberId) {
+        ledger = ledger.filter(e => e.id !== entryId);
+        saveData();
+        renderDaily();
+        openMemberDetail(memberId);
+    }
+
+    function addBulkPayment(memberId) {
+        const member = MEMBERS.find(m => m.id === memberId);
+        const selectedDate = document.getElementById('selected-date').value;
+        const input = prompt(
+            `${member.name} ne ${selectedDate} ko kitni raqam (Rs) di?\n(Misal: 750, 1000, 1250)`
+        );
+        if (!input) return;
+
+        const amount = parseInt(input.replace(/,/g, '').trim(), 10);
+        if (isNaN(amount) || amount <= 0) {
+            alert(`Durust raqam (Rs) likhein.`);
+            return;
+        }
+
+        ledger.push({
+            id: `${selectedDate}-${memberId}-${Date.now()}`,
+            memberId,
+            date: selectedDate,
+            amount,
+            type: "bulk"
+        });
+
+        saveData();
+        renderDaily();
+        if (activeDetailMemberId === memberId) openMemberDetail(memberId);
+        alert(`✅ ${member.name} ka ${selectedDate} ko Rs. ${amount.toLocaleString()} record ho gaya!`);
+    }
+
+    function markAllPaid() {
+        const dateStr = document.getElementById('selected-date').value;
+        MEMBERS.forEach(m => {
+            const exists = ledger.some(e => e.memberId === m.id && e.date === dateStr && e.type === "daily");
+            if (!exists) {
+                ledger.push({
+                    id: `${dateStr}-${m.id}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                    memberId: m.id,
+                    date: dateStr,
+                    amount: DAILY_AMOUNT,
+                    type: "daily"
+                });
+            }
+        });
+        saveData();
+        renderDaily();
+    }
+
+    function updateStats(dateStr) {
+        const dayEntries = ledger.filter(e => e.date === dateStr);
+        const todayAmount = dayEntries.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+        document.getElementById('stat-today').innerText = `Rs. ${todayAmount.toLocaleString()} / 2,500`;
+
+        const totalAmount = ledger.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+        document.getElementById('stat-total').innerText = `Rs. ${totalAmount.toLocaleString()}`;
+    }
+
+    function renderDaily() {
+        const dateInput = document.getElementById('selected-date');
+        if (!dateInput.value) dateInput.value = START_DATE;
+        const dateStr = dateInput.value;
+        const dayNum = getDayNumber(dateStr);
+        document.getElementById('day-number-badge').innerText =
+            dayNum >= 1 && dayNum <= TOTAL_DAYS ? `Day ${dayNum} of ${TOTAL_DAYS}` : `Outside 100-day range (Day ${dayNum})`;
+
+        const listDiv = document.getElementById('members-list');
+        listDiv.innerHTML = '';
+
+        MEMBERS.forEach(m => {
+            const hasEntryToday = ledger.some(e => e.memberId === m.id && e.date === dateStr);
+            const stats = getMemberStatsUntil(m.id, dateStr);
+            const isCovered = !hasEntryToday && stats.dueAmount === 0 && dayNum >= 1 && dayNum <= TOTAL_DAYS;
+
+            let badgeHtml = '';
+            if (stats.dueAmount > 0) {
+                badgeHtml = `<span class="due-badge due-short">⚠️ Baqaya: Rs. ${stats.dueAmount.toLocaleString()} (${stats.dueDays} din)</span>`;
+            } else if (stats.advanceAmount > 0) {
+                badgeHtml = `<span class="due-badge due-adv">🌟 Advance: Rs. ${stats.advanceAmount.toLocaleString()}</span>`;
+            } else {
+                badgeHtml = `<span class="due-badge due-clear">✅ Hisab Clear</span>`;
+            }
+
+            const cardClass = (hasEntryToday || isCovered) ? 'paid' : 'unpaid';
+            const btnClass = hasEntryToday ? 'btn-paid' : (isCovered ? 'btn-covered' : 'btn-unpaid');
+            const btnText = hasEntryToday ? '✅ PAID' : (isCovered ? '✅ CLEAR' : '❌ UNPAID');
+
+            const card = document.createElement('div');
+            card.className = `member-card ${cardClass}`;
+            card.innerHTML = `
+                <div class="m-info" onclick="openMemberDetail(${m.id})">
+                    <h3>${m.id}. ${m.name}</h3>
+                    <p>Turn: ${m.turn} • Detail ke liye tap karein</p>
+                    ${badgeHtml}
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="pay-btn ${btnClass}" onclick="togglePayment('${dateStr}', ${m.id})">
+                        ${btnText}
+                    </button>
+                    <button type="button" class="bulk-btn" onclick="addBulkPayment(${m.id})">+ Rs (Ekatha)</button>
+                </div>
+            `;
+            listDiv.appendChild(card);
+        });
+        updateStats(dateStr);
+    }
+
+    function openMemberDetail(memberId) {
+        activeDetailMemberId = memberId;
+        const member = MEMBERS.find(m => m.id === memberId);
+        const dateStr = document.getElementById('selected-date').value;
+        const stats = getMemberStatsUntil(memberId, dateStr);
+        const entries = getMemberEntries(memberId);
+
+        document.getElementById('detail-title').innerText = `${member.id}. ${member.name}`;
+        document.getElementById('detail-summary').innerHTML = `
+            <strong>Turn:</strong> ${member.turn}<br>
+            <strong>Kul Jama Raqam:</strong> Rs. ${stats.totalAmount.toLocaleString()}<br>
+            <strong>Baqaya (${dateStr} tak):</strong> Rs. ${stats.dueAmount.toLocaleString()} |
+            <strong>Advance:</strong> Rs. ${stats.advanceAmount.toLocaleString()}
+        `;
+
+        const historyDiv = document.getElementById('detail-history');
+        if (entries.length === 0) {
+            historyDiv.innerHTML = `<p style="color:#94a3b8; font-size:0.85rem;">Abhi tak koi payment record nahi hai.</p>`;
+        } else {
+            historyDiv.innerHTML = entries.map((entry, idx) => {
+                const tag = entry.type === "bulk" ? " (Ekatha)" : "";
+                return `
+                    <div class="history-item">
+                        <div>
+                            <strong>${idx + 1}. ${entry.date}</strong> — <span class="text-green">Rs. ${Number(entry.amount).toLocaleString()}</span><small style="color:#94a3b8">${tag}</small>
+                        </div>
+                        <button type="button" class="remove-btn" onclick="removeLedgerEntry('${entry.id}', ${memberId})">✕ Hatayen</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('detail-modal').classList.add('open');
+    }
+
+    function closeMemberDetail() {
+        activeDetailMemberId = null;
+        document.getElementById('detail-modal').classList.remove('open');
+    }
+
+    function shareMemberWhatsApp() {
+        if (!activeDetailMemberId) return;
+        const member = MEMBERS.find(m => m.id === activeDetailMemberId);
+        const entries = getMemberEntries(activeDetailMemberId);
+        const total = getMemberTotalAmount(activeDetailMemberId);
+        let msg = `*${member.name} - کمیٹی ریکارڈ*\nTurn: ${member.turn}\n\n`;
+        if (entries.length === 0) {
+            msg += `Abhi tak koi payment record nahi.\n`;
+        } else {
+            entries.forEach((e, i) => {
+                const tag = e.type === "bulk" ? " (Ekatha)" : "";
+                msg += `${i + 1}. ${e.date} — Rs. ${Number(e.amount).toLocaleString()}${tag} ✅\n`;
+            });
+        }
+        msg += `\n*Total Jama:* Rs. ${total.toLocaleString()}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function renderSummary() {
+        const tbody = document.getElementById('summary-body');
+        tbody.innerHTML = '';
+        const todayStr = formatLocalDate(new Date());
+        let elapsedDays = Math.min(TOTAL_DAYS, Math.max(1, getDayNumber(todayStr)));
+
+        MEMBERS.forEach(m => {
+            const stats = getMemberStatsUntil(m.id, todayStr);
+            const approxDays = (stats.totalAmount / DAILY_AMOUNT).toFixed(1).replace(/\.0$/, '');
+
+            const tr = document.createElement('tr');
+            tr.style.cursor = 'pointer';
+            tr.onclick = () => openMemberDetail(m.id);
+            tr.innerHTML = `
+                <td>${m.id}</td>
+                <td><strong>${m.name}</strong><br><small style="color:#94a3b8">${m.turn}</small></td>
+                <td>${approxDays} / ${elapsedDays}</td>
+                <td class="text-green">Rs. ${stats.totalAmount.toLocaleString()}</td>
+                <td class="${stats.dueAmount > 0 ? 'text-red' : 'text-green'}">Rs. ${stats.dueAmount.toLocaleString()}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        if (tab === 'daily') {
+            document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            document.getElementById('tab-daily').classList.remove('hidden');
+            document.getElementById('tab-summary').classList.add('hidden');
+            renderDaily();
+        } else {
+            document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            document.getElementById('tab-daily').classList.add('hidden');
+            document.getElementById('tab-summary').classList.remove('hidden');
+            renderSummary();
+        }
+    }
+
+    function sendWhatsAppReport() {
+        const dateStr = document.getElementById('selected-date').value;
+        const dayNum = getDayNumber(dateStr);
+        let todayTotal = 0;
+        let msg = `*بگ برادر سمال برادر کمیٹی گروپ*\n📅 Date: ${dateStr} (Day ${dayNum})\n💰 Daily Amount: Rs. 250\n\n`;
+
+        MEMBERS.forEach(m => {
+            const dayAmt = ledger
+                .filter(e => e.memberId === m.id && e.date === dateStr)
+                .reduce((s, e) => s + Number(e.amount || 0), 0);
+            todayTotal += dayAmt;
+
+            const stats = getMemberStatsUntil(m.id, dateStr);
+            const statusText = dayAmt > 0
+                ? `✅ Paid (Rs.${dayAmt.toLocaleString()})`
+                : (stats.dueAmount === 0 ? '✅ Clear' : '❌ Pending');
+
+            const baqayaText = stats.dueAmount > 0
+                ? ` (Baqaya: Rs.${stats.dueAmount.toLocaleString()})`
+                : (stats.advanceAmount > 0 ? ` (Advance: Rs.${stats.advanceAmount.toLocaleString()})` : '');
+
+            msg += `${m.id}. ${m.name}: ${statusText}${baqayaText}\n`;
+        });
+
+        msg += `\n💵 *Aaj ki Total Wasooli:* Rs. ${todayTotal.toLocaleString()} / 2,500`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function sendFullSummaryWhatsApp() {
+        const todayStr = formatLocalDate(new Date());
+        let elapsedDays = Math.min(TOTAL_DAYS, Math.max(1, getDayNumber(todayStr)));
+        let msg = `*بگ برادر سمال برادر کمیٹی - مکمل حساب*\n(Aaj tak kul din: ${elapsedDays})\n\n`;
+
+        MEMBERS.forEach(m => {
+            const stats = getMemberStatsUntil(m.id, todayStr);
+            msg += `${m.id}. ${m.name}: Jama Rs.${stats.totalAmount.toLocaleString()} | Baqaya: ${stats.dueAmount === 0 ? 'Clear ✅' : 'Rs.' + stats.dueAmount.toLocaleString() + ' ❌'}\n`;
+        });
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function exportBackup() {
+        const payload = { payments, ledger };
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload));
+        const a = document.createElement('a');
+        a.href = dataStr;
+        a.download = `committee-backup-${formatLocalDate(new Date())}.json`;
+        a.click();
+    }
+
+    function importBackup(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const parsed = JSON.parse(e.target.result);
+                if (Array.isArray(parsed.ledger)) {
+                    ledger = parsed.ledger;
+                    payments = parsed.payments || {};
+                } else {
+                    payments = parsed;
+                    ledger = [];
+                    migrateLegacyPaymentsToLedger();
+                }
+                saveData();
+                renderDaily();
+                alert("Backup kamyabi se restore ho gaya!");
+            } catch (err) {
+                alert("Ghalat file select ki gayi hai.");
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    function resetAllData() {
+        if (confirm("Kya aap waqai saara record delete karna chahte hain?")) {
+            payments = {};
+            ledger = [];
+            saveData();
+            renderDaily();
+        }
+    }
+
+    init();
+</script>
+</body>
+</html>
