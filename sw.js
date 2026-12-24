@@ -1,4 +1,4 @@
-const CACHE_NAME = 'badshahi-committee-v1';
+const CACHE_NAME = 'badshahi-committee-v2';
 const URLS_TO_CACHE = [
   '/Badshahi-Committee/',
   '/Badshahi-Committee/index.html',
@@ -22,6 +22,12 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).catch(() => caches.match('/Badshahi-Committee/index.html'))
+    );
+    return;
+  }
   event.respondWith(
     fetch(event.request).catch(() => caches.match(event.request))
   );
